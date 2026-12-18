@@ -1,0 +1,5 @@
+first_order_delay,customers,returned_within_90d,return_rate_pct
+1. On time or early,66719,780,1.17
+2. Up to 3 days late,1847,19,1.03
+3. 3-7 days late,1396,8,0.57
+4. 7+ days late,2780,24,0.86

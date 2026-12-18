@@ -1,0 +1,4 @@
+step,orders_lost,pct_lost
+Purchased -> Approved,160,0.16
+Approved -> Shipped,1623,1.63
+Shipped -> Delivered,1182,1.21

@@ -1,0 +1,5 @@
+delivery_bucket,orders,pct_of_orders,avg_review_score
+1. On time or early,87902,91.99,4.3
+2. Up to 3 days late,2635,2.76,3.77
+3. 3-7 days late,1773,1.86,2.32
+4. 7+ days late,3250,3.4,1.73
