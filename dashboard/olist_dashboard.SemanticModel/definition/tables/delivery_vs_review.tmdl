@@ -1,0 +1,54 @@
+table delivery_vs_review
+	lineageTag: 9aec6430-7ca7-4457-b54b-0ad5c99bc561
+
+	measure 'Delay Bar Color' = SWITCH(SELECTEDVALUE(delivery_vs_review[delivery_bucket]), "1. On time or early", "#1D4ED8", "2. Up to 3 days late", "#F59E0B", "3. 3-7 days late", "#EA580C", "4. 7+ days late", "#DC2626", "#64748B")
+		lineageTag: 5d3c049a-31a1-4314-b8d6-da9c50e69b25
+
+	column delivery_bucket
+		dataType: string
+		lineageTag: 79be4d6e-223d-42ad-b24b-ef6f398fbd78
+		summarizeBy: none
+		sourceColumn: delivery_bucket
+
+		annotation SummarizationSetBy = Automatic
+
+	column orders
+		dataType: int64
+		formatString: #,0
+		lineageTag: 9a549e27-5130-47d3-9930-fa4157a5ec74
+		summarizeBy: sum
+		sourceColumn: orders
+
+		annotation SummarizationSetBy = Automatic
+
+	column pct_of_orders
+		dataType: double
+		lineageTag: a6a7a8b7-795b-406e-b962-a57fae6eca74
+		summarizeBy: sum
+		sourceColumn: pct_of_orders
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column avg_review_score
+		dataType: double
+		formatString: 0.00
+		lineageTag: b1b3adbd-e7f5-446a-ab89-d95709e7488d
+		summarizeBy: sum
+		sourceColumn: avg_review_score
+
+		annotation SummarizationSetBy = Automatic
+
+	partition delivery_vs_review = m
+		mode: import
+		source =
+				let
+				  Source = Csv.Document(File.Contents("C:\Users\MAYUR\Documents\olist-funnel-cohort-retention\exports\delivery_vs_review.csv"),[Delimiter=",", Columns=4, QuoteStyle=QuoteStyle.None]),
+				  #"Promoted headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"delivery_bucket", type text}, {"orders", Int64.Type}, {"pct_of_orders", type number}, {"avg_review_score", type number}})
+				in
+				  #"Changed column type"
+
+	annotation PBI_ResultType = Table
+

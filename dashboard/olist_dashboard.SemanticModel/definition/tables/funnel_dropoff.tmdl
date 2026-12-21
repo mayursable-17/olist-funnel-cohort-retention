@@ -1,0 +1,43 @@
+table funnel_dropoff
+	lineageTag: a12e09d2-7b65-4f65-94df-530da837acb8
+
+	column step
+		dataType: string
+		lineageTag: 099e6db0-8f1e-4b64-a310-83c31f0a6427
+		summarizeBy: none
+		sourceColumn: step
+
+		annotation SummarizationSetBy = Automatic
+
+	column orders_lost
+		dataType: int64
+		formatString: #,0
+		lineageTag: d8005564-8e63-47d8-a92d-2394066d1b5a
+		summarizeBy: sum
+		sourceColumn: orders_lost
+
+		annotation SummarizationSetBy = Automatic
+
+	column pct_lost
+		dataType: double
+		lineageTag: be35c331-ca33-4e37-a140-721884527ac2
+		summarizeBy: sum
+		sourceColumn: pct_lost
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition funnel_dropoff = m
+		mode: import
+		source =
+				let
+				  Source = Csv.Document(File.Contents("C:\Users\MAYUR\Documents\olist-funnel-cohort-retention\exports\funnel_dropoff.csv"),[Delimiter=",", Columns=3, QuoteStyle=QuoteStyle.None]),
+				  #"Promoted headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"step", type text}, {"orders_lost", Int64.Type}, {"pct_lost", type number}}),
+				  #"Replaced arrows" = Table.ReplaceValue(#"Changed column type", "->", "→", Replacer.ReplaceText, {"step"})
+				in
+				  #"Replaced arrows"
+
+	annotation PBI_ResultType = Table
+

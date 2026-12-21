@@ -1,0 +1,65 @@
+table cohort_summary
+	lineageTag: d2d7505e-8109-40f3-990c-23afe903c2a1
+
+	measure 'Dynamic Cohort Title' = IF(ISBLANK(SELECTEDVALUE(cohort_summary[cohort_month])), "Month-1 retention: 0.22% to 0.71% (2018-08 has no month-1 yet)", SELECTEDVALUE(cohort_summary[cohort_month]) & " cohort: " & FORMAT(SELECTEDVALUE(cohort_summary[cohort_size]), "#,0") & " customers, " & FORMAT(SELECTEDVALUE(cohort_summary[month_1_pct]), "0.00") & "% at month 1")
+		lineageTag: 48f506a5-b60d-4791-9c3c-ea503c4a602a
+
+	column cohort_month
+		dataType: string
+		lineageTag: 250bd9fa-d99f-404f-8e6b-360568e0769d
+		summarizeBy: none
+		sourceColumn: cohort_month
+
+		annotation SummarizationSetBy = Automatic
+
+	column cohort_size
+		dataType: int64
+		formatString: #,0
+		lineageTag: a9028771-5642-4014-ad47-d2cf7ae8b2fa
+		summarizeBy: none
+		sourceColumn: cohort_size
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_1_pct
+		dataType: double
+		lineageTag: 19d7c812-6997-4646-bf83-a3e97d67b544
+		summarizeBy: none
+		sourceColumn: month_1_pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column month_3_pct
+		dataType: double
+		lineageTag: 069d4d0c-bd6a-4116-ba49-7485f8f57774
+		summarizeBy: none
+		sourceColumn: month_3_pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column month_6_pct
+		dataType: double
+		lineageTag: 37c5ef4e-e1a7-45ca-8765-4c8f2b721598
+		summarizeBy: none
+		sourceColumn: month_6_pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition cohort_summary = m
+		mode: import
+		source =
+				let
+				  Source = Csv.Document(File.Contents("C:\Users\MAYUR\Documents\olist-funnel-cohort-retention\exports\cohort_summary.csv"),[Delimiter=",", Columns=5, QuoteStyle=QuoteStyle.None]),
+				  #"Promoted headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"cohort_size", Int64.Type}, {"cohort_month", type text}, {"month_1_pct", type number}, {"month_3_pct", type number}, {"month_6_pct", type number}})
+				in
+				  #"Changed column type"
+
+	annotation PBI_ResultType = Table
+

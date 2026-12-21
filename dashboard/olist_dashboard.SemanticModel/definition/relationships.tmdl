@@ -1,0 +1,4 @@
+relationship AutoDetected_8977544a-e5a6-4e62-8780-469bbc8679fb
+	fromColumn: cohort_retention.cohort_month
+	toColumn: cohort_summary.cohort_month
+

@@ -1,0 +1,54 @@
+table repeat_by_delay_bucket
+	lineageTag: 84185b64-d2ab-4efe-a357-bc576c1c0ceb
+
+	measure 'Delay Return Bar Color' = SWITCH(SELECTEDVALUE(repeat_by_delay_bucket[first_order_delay]), "1. On time or early", "#1D4ED8", "2. Up to 3 days late", "#F59E0B", "3. 3-7 days late", "#EA580C", "4. 7+ days late", "#DC2626", "#64748B")
+		lineageTag: 7943f55d-8061-44b4-bc7e-b4f2c3526c99
+
+	column first_order_delay
+		dataType: string
+		lineageTag: 0f263337-7a7b-42d9-bcd8-e480c2b3788b
+		summarizeBy: none
+		sourceColumn: first_order_delay
+
+		annotation SummarizationSetBy = Automatic
+
+	column customers
+		dataType: int64
+		formatString: #,0
+		lineageTag: d2d49e82-ac52-4f0e-b7f3-99c1950eb0c8
+		summarizeBy: sum
+		sourceColumn: customers
+
+		annotation SummarizationSetBy = Automatic
+
+	column returned_within_90d
+		dataType: int64
+		formatString: 0
+		lineageTag: d8d82f36-9690-465e-82cb-fd42b75c32c7
+		summarizeBy: sum
+		sourceColumn: returned_within_90d
+
+		annotation SummarizationSetBy = Automatic
+
+	column return_rate_pct
+		dataType: double
+		lineageTag: 6aa80dee-423d-4645-8b26-f62f5b9cf68e
+		summarizeBy: sum
+		sourceColumn: return_rate_pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition repeat_by_delay_bucket = m
+		mode: import
+		source =
+				let
+				  Source = Csv.Document(File.Contents("C:\Users\MAYUR\Documents\olist-funnel-cohort-retention\exports\repeat_by_delay_bucket.csv"),[Delimiter=",", Columns=4, QuoteStyle=QuoteStyle.None]),
+				  #"Promoted headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"first_order_delay", type text}, {"customers", Int64.Type}, {"returned_within_90d", Int64.Type}, {"return_rate_pct", type number}})
+				in
+				  #"Changed column type"
+
+	annotation PBI_ResultType = Table
+

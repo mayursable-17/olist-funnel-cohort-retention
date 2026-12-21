@@ -1,0 +1,42 @@
+table repeat_gap
+	lineageTag: 93a6103a-2674-476b-9b72-f7a5f6d10257
+
+	column gap_bucket
+		dataType: string
+		lineageTag: c2add22b-845e-476a-b15a-be2c63ac4a43
+		summarizeBy: none
+		sourceColumn: gap_bucket
+
+		annotation SummarizationSetBy = Automatic
+
+	column customers
+		dataType: int64
+		formatString: #,0
+		lineageTag: dfd3c6e5-ece2-4246-979c-939f16aaef36
+		summarizeBy: sum
+		sourceColumn: customers
+
+		annotation SummarizationSetBy = Automatic
+
+	column pct
+		dataType: double
+		lineageTag: bc07bff7-65f5-4f80-97b2-63201fe11b33
+		summarizeBy: sum
+		sourceColumn: pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition repeat_gap = m
+		mode: import
+		source =
+				let
+				  Source = Csv.Document(File.Contents("C:\Users\MAYUR\Documents\olist-funnel-cohort-retention\exports\repeat_gap.csv"),[Delimiter=",", Columns=3, QuoteStyle=QuoteStyle.None]),
+				  #"Promoted headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"gap_bucket", type text}, {"customers", Int64.Type}, {"pct", type number}})
+				in
+				  #"Changed column type"
+
+	annotation PBI_ResultType = Table
+

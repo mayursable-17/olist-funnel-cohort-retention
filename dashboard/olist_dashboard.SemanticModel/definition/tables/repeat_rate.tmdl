@@ -1,0 +1,51 @@
+table repeat_rate
+	lineageTag: 0e008b82-e29f-4eba-bc6c-e049b1ef39a2
+
+	measure 'Repeat Rate %' = DIVIDE(SUM(repeat_rate[repeat_customers]), SUM(repeat_rate[customers]))
+		formatString: 0.00%
+		lineageTag: 712221a7-2a93-4652-9fb7-7a5be3f4300e
+
+	measure 'True Repeat Rate (24h+) %' = DIVIDE(CALCULATE(SUM(repeat_gap[customers]), repeat_gap[gap_bucket] <> "1. Within 24 hours"), SUM(repeat_rate[customers]))
+		formatString: 0.00%
+		lineageTag: 10d50103-c606-4ed9-a856-90bbc8b162a7
+
+	column customers
+		dataType: int64
+		formatString: #,0
+		lineageTag: c3dd9505-9e7a-434d-858f-b283ef17a9a2
+		summarizeBy: sum
+		sourceColumn: customers
+
+		annotation SummarizationSetBy = Automatic
+
+	column repeat_customers
+		dataType: int64
+		formatString: #,0
+		lineageTag: 8d85e9ff-a3df-462e-af13-8d44fc22ab95
+		summarizeBy: sum
+		sourceColumn: repeat_customers
+
+		annotation SummarizationSetBy = Automatic
+
+	column repeat_rate_pct
+		dataType: double
+		lineageTag: adbeb2d6-f69e-40cd-8599-6c2b4ce26f53
+		summarizeBy: sum
+		sourceColumn: repeat_rate_pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition repeat_rate = m
+		mode: import
+		source =
+				let
+				  Source = Csv.Document(File.Contents("C:\Users\MAYUR\Documents\olist-funnel-cohort-retention\exports\repeat_rate.csv"),[Delimiter=",", Columns=3, QuoteStyle=QuoteStyle.None]),
+				  #"Promoted headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"customers", Int64.Type}, {"repeat_customers", Int64.Type}, {"repeat_rate_pct", type number}})
+				in
+				  #"Changed column type"
+
+	annotation PBI_ResultType = Table
+

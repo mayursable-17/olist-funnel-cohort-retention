@@ -1,0 +1,30 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_QueryOrder = ["funnel_overall","funnel_state","funnel_monthly","funnel_dropoff","cohort_retention","cohort_summary","delivery_vs_review","repeat_by_delay_bucket","repeat_by_delivery","repeat_gap","repeat_rate","review_late_vs_ontime"]
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table funnel_overall
+ref table funnel_state
+ref table funnel_monthly
+ref table funnel_dropoff
+ref table cohort_retention
+ref table cohort_summary
+ref table delivery_vs_review
+ref table repeat_by_delay_bucket
+ref table repeat_by_delivery
+ref table repeat_gap
+ref table repeat_rate
+ref table review_late_vs_ontime
+
+ref cultureInfo en-US
+

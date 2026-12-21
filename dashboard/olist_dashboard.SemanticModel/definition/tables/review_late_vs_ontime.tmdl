@@ -1,0 +1,69 @@
+table review_late_vs_ontime
+	lineageTag: dc3c768e-3f7a-4cee-8121-71ed09f76dd3
+
+	measure 'Late Review Gap' = CALCULATE(AVERAGE(review_late_vs_ontime[avg_review_score]), review_late_vs_ontime[delivery_status] = "Late") - CALCULATE(AVERAGE(review_late_vs_ontime[avg_review_score]), review_late_vs_ontime[delivery_status] = "On time")
+		formatString: +0.00;-0.00;0.00
+		lineageTag: 532b40fb-3824-4f14-881c-99d7f8e34e5d
+
+	measure 'Late Low-Rating %' = DIVIDE(CALCULATE(MAX(review_late_vs_ontime[pct_low_1_2_stars]), review_late_vs_ontime[delivery_status] = "Late"), 100)
+		formatString: 0.00%
+		lineageTag: 93403611-fa0e-4461-b334-f001f8ab8ad0
+
+	column delivery_status
+		dataType: string
+		lineageTag: d62b6ea0-5978-4d1f-ae54-8196aef32c78
+		summarizeBy: none
+		sourceColumn: delivery_status
+
+		annotation SummarizationSetBy = Automatic
+
+	column orders
+		dataType: int64
+		formatString: #,0
+		lineageTag: 0976f564-fe24-4cd2-9831-3ec2c33c0b31
+		summarizeBy: sum
+		sourceColumn: orders
+
+		annotation SummarizationSetBy = Automatic
+
+	column avg_review_score
+		dataType: double
+		formatString: 0.00
+		lineageTag: f4273833-8ade-46ce-af99-16b246670182
+		summarizeBy: sum
+		sourceColumn: avg_review_score
+
+		annotation SummarizationSetBy = Automatic
+
+	column pct_low_1_2_stars
+		dataType: double
+		lineageTag: 288b63fd-7470-4fe6-927b-cf3e9c6dd241
+		summarizeBy: sum
+		sourceColumn: pct_low_1_2_stars
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column pct_high_4_5_stars
+		dataType: double
+		lineageTag: eaee4281-065f-4c85-b631-c28d3032e047
+		summarizeBy: sum
+		sourceColumn: pct_high_4_5_stars
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition review_late_vs_ontime = m
+		mode: import
+		source =
+				let
+				  Source = Csv.Document(File.Contents("C:\Users\MAYUR\Documents\olist-funnel-cohort-retention\exports\review_late_vs_ontime.csv"),[Delimiter=",", Columns=5, QuoteStyle=QuoteStyle.None]),
+				  #"Promoted headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"delivery_status", type text}, {"orders", Int64.Type}, {"avg_review_score", type number}, {"pct_low_1_2_stars", type number}, {"pct_high_4_5_stars", type number}})
+				in
+				  #"Changed column type"
+
+	annotation PBI_ResultType = Table
+

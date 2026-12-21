@@ -1,0 +1,55 @@
+table repeat_by_delivery
+	lineageTag: d62766b5-8fb0-4f1e-b124-7cee232240b7
+
+	measure 'Return Rate Gap' = CALCULATE(MAX(repeat_by_delivery[return_rate_pct]), repeat_by_delivery[first_order_delivery] = "First order late") - CALCULATE(MAX(repeat_by_delivery[return_rate_pct]), repeat_by_delivery[first_order_delivery] = "First order on time")
+		formatString: +0.00;-0.00;0.00
+		lineageTag: cf8fd432-a781-4215-8ad4-13769743bad9
+
+	column first_order_delivery
+		dataType: string
+		lineageTag: 91a49d9b-fd7a-4cb3-a3c4-b4109ff9caee
+		summarizeBy: none
+		sourceColumn: first_order_delivery
+
+		annotation SummarizationSetBy = Automatic
+
+	column customers
+		dataType: int64
+		formatString: #,0
+		lineageTag: 695ca2d6-5646-4f5a-81fa-1bd0f8664ede
+		summarizeBy: sum
+		sourceColumn: customers
+
+		annotation SummarizationSetBy = Automatic
+
+	column returned_within_90d
+		dataType: int64
+		formatString: 0
+		lineageTag: c0a38cd0-04f9-486a-a626-157ff2a3139f
+		summarizeBy: sum
+		sourceColumn: returned_within_90d
+
+		annotation SummarizationSetBy = Automatic
+
+	column return_rate_pct
+		dataType: double
+		lineageTag: a0819b82-4fca-47cf-b644-f62b76acb769
+		summarizeBy: sum
+		sourceColumn: return_rate_pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition repeat_by_delivery = m
+		mode: import
+		source =
+				let
+				  Source = Csv.Document(File.Contents("C:\Users\MAYUR\Documents\olist-funnel-cohort-retention\exports\repeat_by_delivery.csv"),[Delimiter=",", Columns=4, QuoteStyle=QuoteStyle.None]),
+				  #"Promoted headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"first_order_delivery", type text}, {"customers", Int64.Type}, {"returned_within_90d", Int64.Type}, {"return_rate_pct", type number}})
+				in
+				  #"Changed column type"
+
+	annotation PBI_ResultType = Table
+

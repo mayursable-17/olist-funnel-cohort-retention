@@ -1,0 +1,113 @@
+/* =====================================================================
+   Olist Power BI Dashboard — Copy-Paste DAX Measures
+   Create a blank table via "Enter data" named "_Measures", then add
+   each measure below (Modeling -> New measure).
+   ===================================================================== */
+
+// --- Page 1: Order Funnel ---
+
+Delivered Orders =
+SUMX (
+    FILTER ( funnel_overall, funnel_overall[stage] = "4. Delivered" ),
+    funnel_overall[orders]
+)
+
+Delivery Rate % =
+DIVIDE (
+    [Delivered Orders],
+    CALCULATE ( SUM ( funnel_overall[orders] ), funnel_overall[stage] = "1. Purchased" )
+)
+// Format: 0.00%
+
+Undelivered Rate (State) % =
+VAR _p = SUM ( funnel_state[purchased] )
+VAR _d = SUM ( funnel_state[delivered] )
+RETURN
+    DIVIDE ( _p - _d, _p )
+// Format: 0.00%  |  Use in the State bar chart starting at 0% (much clearer than 94-98%!)
+
+Undelivered Orders (State) =
+SUM ( funnel_state[purchased] ) - SUM ( funnel_state[delivered] )
+
+Dynamic State Title =
+VAR _sel = SELECTEDVALUE ( funnel_state[customer_state] )
+VAR _pct = FORMAT ( [Undelivered Rate (State) %], "0.0%" )
+RETURN
+    IF (
+        ISBLANK ( _sel ),
+        "Undelivered orders by state (only 2.5 pp spread: ES 1.8% vs SE 4.3%)",
+        _sel & ": " & _pct & " undelivered (" & FORMAT ( [Undelivered Orders (State)], "#,0" ) & " orders)"
+    )
+
+// --- Page 2: Cohort Retention ---
+
+Repeat Rate (Formatted) % =
+DIVIDE ( SUM ( repeat_rate[repeat_customers] ), SUM ( repeat_rate[customers] ) )
+// Format: 0.00%
+
+True Repeat Customers (24h+) =
+CALCULATE (
+    SUM ( repeat_gap[customers] ),
+    repeat_gap[gap_bucket] <> "1. Within 24 hours"
+)
+
+True Repeat Rate (24h+) % =
+DIVIDE ( [True Repeat Customers (24h+)], SUM ( repeat_rate[customers] ) )
+// Format: 0.00%  |  Shows 2.10% right beside the 3.04% headline card
+
+Dynamic Cohort Note =
+VAR _c = SELECTEDVALUE ( cohort_summary[cohort_month] )
+VAR _sz = FORMAT ( SELECTEDVALUE ( cohort_summary[cohort_size] ), "#,0" )
+VAR _m1 = FORMAT ( SELECTEDVALUE ( cohort_summary[month_1_pct] ), "0.00" )
+RETURN
+    IF (
+        ISBLANK ( _c ),
+        "Month-1 retention stays under 1% (0.22%-0.71%) across all cohorts",
+        _c & " cohort: " & _sz & " customers, Month-1 retention " & _m1 & "%"
+    )
+
+Cohort Cell Color =
+VAR _v = MAX ( cohort_retention[retention_pct] )
+RETURN
+    SWITCH (
+        TRUE (),
+        ISBLANK ( _v ), "#F8FAFC",
+        _v = 0, "#F1F5F9",
+        _v < 0.20, "#DBEAFE",
+        _v < 0.35, "#93C5FD",
+        _v < 0.55, "#3B82F6",
+        "#1D4ED8"
+    )
+// Apply via Matrix -> Cell elements -> Background color -> Field value
+
+// --- Page 3: Delivery & Satisfaction ---
+
+Late Review Gap (Stars) =
+VAR _ontime = CALCULATE ( AVERAGE ( review_late_vs_ontime[avg_review_score] ), review_late_vs_ontime[delivery_status] = "On time" )
+VAR _late   = CALCULATE ( AVERAGE ( review_late_vs_ontime[avg_review_score] ), review_late_vs_ontime[delivery_status] = "Late" )
+RETURN _late - _ontime
+// Shows -1.73 stars directly on a KPI card
+
+Late Low-Rating Share % =
+DIVIDE (
+    CALCULATE ( MAX ( review_late_vs_ontime[pct_low_1_2_stars] ), review_late_vs_ontime[delivery_status] = "Late" ),
+    100
+)
+// Format: 0.00%  |  Shows 53.98%
+
+Return Rate Gap (pp) =
+VAR _on   = CALCULATE ( MAX ( repeat_by_delivery[return_rate_pct] ), repeat_by_delivery[first_order_delivery] = "First order on time" )
+VAR _late = CALCULATE ( MAX ( repeat_by_delivery[return_rate_pct] ), repeat_by_delivery[first_order_delivery] = "First order late" )
+RETURN _late - _on
+// Format: +0.00" pp";-0.00" pp";0.00" pp"  |  Shows -0.32 pp
+
+Delay Bar Color =
+SWITCH (
+    SELECTEDVALUE ( delivery_vs_review[delivery_bucket] ),
+    "1. On time or early", "#1D4ED8",
+    "2. Up to 3 days late", "#F59E0B",
+    "3. 3-7 days late", "#EA580C",
+    "4. 7+ days late", "#DC2626",
+    "#64748B"
+)
+// Apply via Column chart -> Columns -> Color -> fx -> Field value

@@ -7,3 +7,5 @@ data/
 .env
 __pycache__/
 *.py[cod]
+**/.pbi/localSettings.json
+**/.pbi/cache.abf

@@ -1,0 +1,51 @@
+table cohort_retention
+	lineageTag: 8bbf3bdd-cd08-468c-bfdf-adffa0081bd2
+
+	column cohort_month
+		dataType: string
+		lineageTag: 26b8cc20-96f3-423f-b83b-44c47fe93ae8
+		summarizeBy: none
+		sourceColumn: cohort_month
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_number
+		dataType: int64
+		formatString: 0
+		lineageTag: 45c85d84-2f09-469d-bd5a-6e65a771adc5
+		summarizeBy: sum
+		sourceColumn: month_number
+
+		annotation SummarizationSetBy = Automatic
+
+	column customers
+		dataType: int64
+		formatString: 0
+		lineageTag: 09b72591-9a67-4d0c-8fc6-979f36de4218
+		summarizeBy: sum
+		sourceColumn: customers
+
+		annotation SummarizationSetBy = Automatic
+
+	column retention_pct
+		dataType: double
+		lineageTag: 33d4cd14-9fe7-4d7a-b25a-6e9df5412d4b
+		summarizeBy: sum
+		sourceColumn: retention_pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition cohort_retention = m
+		mode: import
+		source =
+				let
+				  Source = Csv.Document(File.Contents("C:\Users\MAYUR\Documents\olist-funnel-cohort-retention\exports\cohort_retention.csv"),[Delimiter=",", Columns=4, QuoteStyle=QuoteStyle.None]),
+				  #"Promoted headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"cohort_month", type text}, {"month_number", Int64.Type}, {"customers", Int64.Type}, {"retention_pct", type number}})
+				in
+				  #"Changed column type"
+
+	annotation PBI_ResultType = Table
+

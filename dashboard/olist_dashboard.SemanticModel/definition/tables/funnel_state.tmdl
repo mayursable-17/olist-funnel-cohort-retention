@@ -1,0 +1,62 @@
+table funnel_state
+	lineageTag: 5cbb7738-86d8-4bf2-b40a-69e437a5bc57
+
+	measure 'Undelivered Orders' = SUM(funnel_state[purchased]) - SUM(funnel_state[delivered])
+		formatString: #,0
+		lineageTag: d62552ed-af11-4828-8ccb-1b3dd47c302c
+
+	measure 'Undelivered Rate %' = DIVIDE(SUM(funnel_state[purchased]) - SUM(funnel_state[delivered]), SUM(funnel_state[purchased]))
+		formatString: 0.00%
+		lineageTag: b3bea1b3-2fd4-4ceb-9c1a-803b2b04b0ed
+
+	measure 'Dynamic State Title' = IF(ISBLANK(SELECTEDVALUE(funnel_state[customer_state])), "Undelivered rate by state (ES 1.8% vs SE 4.3%, 0%-based axis)", SELECTEDVALUE(funnel_state[customer_state]) & ": " & FORMAT([Undelivered Rate %], "0.0%") & " undelivered (" & FORMAT([Undelivered Orders], "#,0") & " orders)")
+		lineageTag: d75323b0-d907-4024-8233-f2ec084b2c10
+
+	column customer_state
+		dataType: string
+		lineageTag: 7524c3cb-b82d-431e-bf79-3b1ea6229790
+		summarizeBy: none
+		sourceColumn: customer_state
+
+		annotation SummarizationSetBy = Automatic
+
+	column purchased
+		dataType: int64
+		formatString: #,0
+		lineageTag: d2cde2d8-9450-4434-b0da-4ffd9be16c8b
+		summarizeBy: sum
+		sourceColumn: purchased
+
+		annotation SummarizationSetBy = Automatic
+
+	column delivered
+		dataType: int64
+		formatString: #,0
+		lineageTag: ac484d0e-d0e8-4216-98c2-0ea104d99524
+		summarizeBy: sum
+		sourceColumn: delivered
+
+		annotation SummarizationSetBy = Automatic
+
+	column delivered_pct
+		dataType: double
+		lineageTag: 2a51e5e5-ce21-43d2-9655-350e151c8de6
+		summarizeBy: sum
+		sourceColumn: delivered_pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition funnel_state = m
+		mode: import
+		source =
+				let
+				  Source = Csv.Document(File.Contents("C:\Users\MAYUR\Documents\olist-funnel-cohort-retention\exports\funnel_state.csv"),[Delimiter=",", Columns=4, QuoteStyle=QuoteStyle.None]),
+				  #"Promoted headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"customer_state", type text}, {"purchased", Int64.Type}, {"delivered", Int64.Type}, {"delivered_pct", type number}})
+				in
+				  #"Changed column type"
+
+	annotation PBI_ResultType = Table
+

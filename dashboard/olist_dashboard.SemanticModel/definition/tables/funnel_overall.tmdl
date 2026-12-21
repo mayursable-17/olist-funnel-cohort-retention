@@ -1,0 +1,46 @@
+table funnel_overall
+	lineageTag: 448fefe4-93b2-4b15-86ea-cfd3f6007398
+
+	measure 'Delivery Rate %' = DIVIDE(CALCULATE(SUM(funnel_overall[orders]), funnel_overall[stage] = "4. Delivered"), CALCULATE(SUM(funnel_overall[orders]), funnel_overall[stage] = "1. Purchased"))
+		formatString: 0.00%
+		lineageTag: 9f2ff489-48c3-4132-a2bb-4cdd48931ef3
+
+	column stage
+		dataType: string
+		lineageTag: ed912ea9-39a1-4481-b409-07023a3ed8a2
+		summarizeBy: none
+		sourceColumn: stage
+
+		annotation SummarizationSetBy = Automatic
+
+	column orders
+		dataType: int64
+		formatString: #,0
+		lineageTag: c2cd9d0f-2a84-46cf-8f55-4ab8cc1224a8
+		summarizeBy: sum
+		sourceColumn: orders
+
+		annotation SummarizationSetBy = Automatic
+
+	column pct_of_purchased
+		dataType: double
+		lineageTag: 1790d73e-2e06-44d7-b9cb-b8c1e0aed4da
+		summarizeBy: sum
+		sourceColumn: pct_of_purchased
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition funnel_overall = m
+		mode: import
+		source =
+				let
+				  Source = Csv.Document(File.Contents("C:\Users\MAYUR\Documents\olist-funnel-cohort-retention\exports\funnel_overall.csv"), [Delimiter = ",", Columns = 3, QuoteStyle = QuoteStyle.None]),
+				  #"Promoted headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"stage", type text}, {"orders", Int64.Type}, {"pct_of_purchased", type number}})
+				in
+				  #"Changed column type"
+
+	annotation PBI_ResultType = Table
+
