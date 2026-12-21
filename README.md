@@ -1,5 +1,7 @@
 # Olist E-commerce: Order Funnel, Cohort Retention & Delivery Impact
 
+**[🔗 Open Live Interactive Dashboard](https://mayursable-17.github.io/olist-funnel-cohort-retention/dashboard/interactive_dashboard.html)**
+
 **Business question:** Why do so few Olist customers order again, and is late delivery the cause?
 
 **Answer in one line:** Only 3.04% of 94,990 customers ordered twice. Late delivery cuts review scores from 4.30 to 2.57 on average, but it explains little of the low retention (90-day return rate 0.85% for late first orders vs 1.17% for on-time ones).
