@@ -10,7 +10,9 @@ UNION ALL SELECT 'customers', COUNT(*) FROM customers
 UNION ALL SELECT 'order_items', COUNT(*) FROM order_items
 UNION ALL SELECT 'payments', COUNT(*) FROM payments
 UNION ALL SELECT 'reviews', COUNT(*) FROM reviews
-UNION ALL SELECT 'products', COUNT(*) FROM products;
+UNION ALL SELECT 'products', COUNT(*) FROM products
+UNION ALL SELECT 'sellers', COUNT(*) FROM sellers
+UNION ALL SELECT 'category_translation', COUNT(*) FROM category_translation;
 
 
 -- b) customer_id vs customer_unique_id
@@ -37,12 +39,21 @@ GROUP BY 1
 ORDER BY 1;
 
 
--- e) NULL checks and impossible dates
+-- e) NULL checks, impossible dates and stage-ordering checks
 SELECT
-  SUM(order_approved_at IS NULL)             AS missing_approved,
-  SUM(order_delivered_carrier_date IS NULL)  AS missing_shipped,
-  SUM(order_delivered_customer_date IS NULL) AS missing_delivered,
-  SUM(order_delivered_customer_date < order_purchase_timestamp) AS delivered_before_purchase
+  SUM(order_approved_at IS NULL)                                 AS missing_approved,
+  SUM(order_delivered_carrier_date IS NULL)                      AS missing_shipped,
+  SUM(order_delivered_customer_date IS NULL)                     AS missing_delivered,
+  SUM(order_approved_at < order_purchase_timestamp)              AS approved_before_purchase,
+  SUM(order_delivered_carrier_date < order_approved_at)          AS shipped_before_approved,
+  SUM(order_delivered_customer_date < order_delivered_carrier_date) AS delivered_before_shipped,
+  SUM(order_delivered_customer_date < order_purchase_timestamp)  AS delivered_before_purchase,
+  SUM(order_delivered_carrier_date IS NOT NULL
+      AND order_approved_at IS NULL)                             AS shipped_without_approval,
+  SUM(order_delivered_customer_date IS NOT NULL
+      AND order_delivered_carrier_date IS NULL)                  AS delivered_without_carrier,
+  SUM(order_status = 'delivered'
+      AND order_delivered_customer_date IS NULL)                 AS delivered_status_missing_date
 FROM orders;
 
 
@@ -64,9 +75,14 @@ FROM (
 );
 
 
-SELECT 'orders' AS tbl, COUNT(*) AS n FROM orders
-UNION ALL SELECT 'customers', COUNT(*) FROM customers
-UNION ALL SELECT 'order_items', COUNT(*) FROM order_items
-UNION ALL SELECT 'payments', COUNT(*) FROM payments
-UNION ALL SELECT 'reviews', COUNT(*) FROM reviews
-UNION ALL SELECT 'products', COUNT(*) FROM products;
+-- g) Order status breakdown of funnel leaks (why weren't orders shipped/delivered?)
+SELECT order_status,
+       COUNT(*)                                    AS total_orders,
+       SUM(order_approved_at IS NULL)              AS missing_approved,
+       SUM(order_approved_at IS NOT NULL
+           AND order_delivered_carrier_date IS NULL) AS approved_not_shipped,
+       SUM(order_delivered_carrier_date IS NOT NULL
+           AND order_delivered_customer_date IS NULL) AS shipped_not_delivered
+FROM orders
+GROUP BY 1
+ORDER BY total_orders DESC;

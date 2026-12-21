@@ -1,9 +1,15 @@
 /* ------------------------------------------------------------
    0) Optional check: how many orders have no review?
    LEFT JOIN keeps every order; a NULL on the review side means
-   "no review". Should be about 768 (from the audit math).
+   "no review". Across all 99,441 orders there are 768 without a
+   review; within delivered Jan 2017 - Aug 2018 orders there are 644.
    ------------------------------------------------------------ */
-SELECT COUNT(*) AS orders_without_review
+SELECT
+  COUNT(*) AS orders_without_review_all,
+  SUM(o.order_status = 'delivered'
+      AND o.order_delivered_customer_date IS NOT NULL
+      AND o.order_purchase_timestamp >= '2017-01-01'
+      AND o.order_purchase_timestamp <  '2018-09-01') AS orders_without_review_delivered_window
 FROM orders o
 LEFT JOIN (SELECT DISTINCT order_id FROM reviews) r
        ON o.order_id = r.order_id
@@ -100,6 +106,8 @@ GROUP BY 1;
      because they had less time to return.
    LEFT JOIN keeps customers with no return; COUNT(DISTINCT
    o2.customer_unique_id) counts only those who did return.
+   Note: Each query is kept self-contained so it can be highlighted
+   and run standalone in DB Browser for SQLite.
    ------------------------------------------------------------ */
 WITH ordered AS (
   SELECT c.customer_unique_id,
@@ -107,7 +115,7 @@ WITH ordered AS (
          o.order_delivered_customer_date  AS delivered_ts,
          o.order_estimated_delivery_date  AS est_ts,
          ROW_NUMBER() OVER (PARTITION BY c.customer_unique_id
-                            ORDER BY o.order_purchase_timestamp) AS rn
+                            ORDER BY o.order_purchase_timestamp, o.order_id) AS rn
   FROM orders o
   JOIN customers c ON o.customer_id = c.customer_id
   WHERE o.order_status NOT IN ('canceled', 'unavailable')
@@ -130,6 +138,7 @@ FROM first_orders f
 LEFT JOIN ordered o2
        ON o2.customer_unique_id = f.customer_unique_id
       AND o2.rn > 1
+      AND o2.ts < '2018-09-01'
       AND julianday(o2.ts) >  julianday(f.delivered_ts)
       AND julianday(o2.ts) <= julianday(f.delivered_ts) + 90
 GROUP BY 1;
@@ -148,7 +157,7 @@ WITH ordered AS (
          o.order_delivered_customer_date  AS delivered_ts,
          o.order_estimated_delivery_date  AS est_ts,
          ROW_NUMBER() OVER (PARTITION BY c.customer_unique_id
-                            ORDER BY o.order_purchase_timestamp) AS rn
+                            ORDER BY o.order_purchase_timestamp, o.order_id) AS rn
   FROM orders o
   JOIN customers c ON o.customer_id = c.customer_id
   WHERE o.order_status NOT IN ('canceled', 'unavailable')
@@ -176,6 +185,7 @@ FROM first_orders f
 LEFT JOIN ordered o2
        ON o2.customer_unique_id = f.customer_unique_id
       AND o2.rn > 1
+      AND o2.ts < '2018-09-01'
       AND julianday(o2.ts) >  julianday(f.delivered_ts)
       AND julianday(o2.ts) <= julianday(f.delivered_ts) + 90
 GROUP BY 1

@@ -5,3 +5,5 @@ data/
 *.db-journal
 *.bak
 .env
+__pycache__/
+*.py[cod]

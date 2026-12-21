@@ -29,6 +29,7 @@ SELECT '4. Delivered', delivered, ROUND(100.0 * delivered / purchased, 2) FROM f
    pct_lost is measured against the stage the orders were lost
    FROM (not against total purchased), which is the standard
    way to read a funnel.
+   Note: Assumes nested stage timestamps (verified by 01_audit.sql).
    ------------------------------------------------------------ */
 WITH f AS (
   SELECT COUNT(*)                             AS purchased,
@@ -94,3 +95,20 @@ WHERE o.order_purchase_timestamp >= '2017-01-01'
 GROUP BY 1
 HAVING purchased >= 100
 ORDER BY delivered_pct;
+
+
+/* ------------------------------------------------------------
+   5) Diagnostic: break down undelivered orders by order_status
+   Helps separate cancellations/unavailable stock from fulfillment
+   delays inside Approved -> Shipped and Shipped -> Delivered.
+   ------------------------------------------------------------ */
+SELECT order_status,
+       COUNT(*) AS orders,
+       SUM(order_approved_at IS NOT NULL
+           AND order_delivered_carrier_date IS NULL) AS approved_not_shipped,
+       SUM(order_delivered_carrier_date IS NOT NULL
+           AND order_delivered_customer_date IS NULL) AS shipped_not_delivered
+FROM orders
+WHERE order_delivered_customer_date IS NULL
+GROUP BY 1
+ORDER BY orders DESC;

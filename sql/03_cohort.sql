@@ -4,6 +4,11 @@
    Step 2: customers with more than 1 order are repeat customers.
    SUM(n_orders > 1) works because in SQLite a true condition = 1
    and a false condition = 0, so the SUM counts the true ones.
+   Note: Queries 1 and 4 span all valid orders (94,990 customers).
+   Queries 2 and 3 restrict cohorts to Jan 2017 - Aug 2018 (94,697
+   customers; 293 customers started in 2016 or Sep-Oct 2018).
+   Each query is kept self-contained so it can be highlighted and
+   run standalone in DB Browser for SQLite.
    ------------------------------------------------------------ */
 WITH per_customer AS (
   SELECT c.customer_unique_id,
@@ -36,8 +41,11 @@ FROM per_customer;
    Note: first_order is built from ALL months, so a customer whose
    first order was in 2016 stays in a 2016 cohort and is filtered
    out at the end, instead of being mislabeled as a 2017 newcomer.
+   The 'spine' CTE generates every observable (cohort, month_number)
+   through 2018-08 so zero-return months appear explicitly as 0.0
+   instead of vanishing like unobservable future cells (e.g. month 18).
    ------------------------------------------------------------ */
-WITH customer_orders AS (
+WITH RECURSIVE customer_orders AS (
   SELECT c.customer_unique_id,
          strftime('%Y-%m', o.order_purchase_timestamp) AS order_month
   FROM orders o
@@ -68,18 +76,34 @@ cohort_counts AS (
          COUNT(*) AS customers
   FROM activity
   GROUP BY 1, 2
+),
+cohort_sizes AS (
+  SELECT cohort_month,
+         customers AS cohort_size,
+         (2018 * 12 + 8)
+       - (CAST(substr(cohort_month, 1, 4) AS INT) * 12
+        + CAST(substr(cohort_month, 6, 2) AS INT)) AS max_month
+  FROM cohort_counts
+  WHERE month_number = 0
+    AND cohort_month BETWEEN '2017-01' AND '2018-08'
+),
+spine(cohort_month, cohort_size, month_number, max_month) AS (
+  SELECT cohort_month, cohort_size, 0, max_month
+  FROM cohort_sizes
+  UNION ALL
+  SELECT cohort_month, cohort_size, month_number + 1, max_month
+  FROM spine
+  WHERE month_number < max_month
 )
-SELECT cohort_month,
-       month_number,
-       customers,
-       -- FIRST_VALUE picks the month-0 count of the SAME cohort,
-       -- which becomes the denominator for every month.
-       ROUND(100.0 * customers /
-             FIRST_VALUE(customers) OVER (PARTITION BY cohort_month
-                                          ORDER BY month_number), 2) AS retention_pct
-FROM cohort_counts
-WHERE cohort_month BETWEEN '2017-01' AND '2018-08'
-ORDER BY cohort_month, month_number;
+SELECT s.cohort_month,
+       s.month_number,
+       COALESCE(cc.customers, 0) AS customers,
+       ROUND(100.0 * COALESCE(cc.customers, 0) / s.cohort_size, 2) AS retention_pct
+FROM spine s
+LEFT JOIN cohort_counts cc
+       ON cc.cohort_month = s.cohort_month
+      AND cc.month_number = s.month_number
+ORDER BY s.cohort_month, s.month_number;
 
 
 
@@ -143,7 +167,7 @@ WITH ordered AS (
   SELECT c.customer_unique_id,
          o.order_purchase_timestamp AS ts,
          ROW_NUMBER() OVER (PARTITION BY c.customer_unique_id
-                            ORDER BY o.order_purchase_timestamp) AS rn
+                            ORDER BY o.order_purchase_timestamp, o.order_id) AS rn
   FROM orders o
   JOIN customers c ON o.customer_id = c.customer_id
   WHERE o.order_status NOT IN ('canceled', 'unavailable')
